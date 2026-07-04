@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>resume.io | Professional Resume Studio</title>
+    <style>
+        /* ==========================================================================
+           GLOBAL DESIGN TOKENS (Application Interface)
+           ========================================================================== */
+        :root {
+            --studio-primary: #6366f1;
+            --studio-bg: #0f172a;
+            --studio-card: #1e293b;
+            --studio-text: #f8fafc;
+            --studio-border: #334155;
+
+            /* Core Resume Vectors (Overwritten dynamically by JavaScript) */
+            --res-font: 'Segoe UI', system-ui, sans-serif;
+            --res-primary: #4f46e5;
+            --res-accent: #818cf8;
+            --res-text-main: #1f2937;
+            --res-text-muted: #4b5563;
+            --res-bg-main: #ffffff;
+            --res-bg-sidebar: #f9fafb;
+            --res-border: #e5e7eb;
+            --res-radius: 0px;
+            --res-align: left;
+            --res-transform: none;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+        }
+
+        body { 
+            background-color: var(--studio-bg); 
+            color: var(--studio-text); 
+            display: flex; 
+            flex-direction: column; 
+            min-height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* --- Application Top Header Panel --- */
+        header {
+            background-color: var(--studio-card);
+            padding: 0.75rem 2rem;
+            border-bottom: 1px solid var(--studio-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+        .logo { font-size: 1.4rem; font-weight: 800; color: var(--studio-primary); letter-spacing: -0.5px; }
+        .logo span { color: #ffffff; }
+        .btn-download {
+            background-color: var(--studio-primary); color: white; border: none;
+            padding: 0.6rem 1.4rem; font-size: 0.9rem; font-weight: 600;
+            border-radius: 6px; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-download:hover { background-color: #4f46e5; }
+
+        /* --- 3-Pane Application Grid Workspace Layout --- */
+        .studio-workspace {
+            display: grid;
+            grid-template-columns: 360px 1fr 340px;
+            height: calc(100vh - 58px);
+            width: 100%;
+        }
+        .studio-pane { height: 100%; overflow-y: auto; display: flex; flex-direction: column; }
+        
+        /* LEFT: Control Form Input Styles */
+        .editor-pane { background-color: var(--studio-card); border-right: 1px solid var(--studio-border); padding: 1.5rem; }
+        .editor-pane h2 { font-size: 1.1rem; margin: 1.5rem 0 0.8rem 0; border-bottom: 1px solid var(--studio-border); padding-bottom: 0.3rem; color: var(--studio-primary); text-transform: uppercase; letter-spacing: 0.5px; }
+        .editor-pane h2:first-of-type { margin-top: 0; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.3rem; font-weight: 600; font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; }
+        input, textarea { width: 100%; padding: 0.65rem; border: 1px solid var(--studio-border); border-radius: 6px; font-size: 0.9rem; outline: none; background: #0f172a; color: #fff; transition: border 0.2s; }
+        input:focus, textarea:focus { border-color: var(--studio-primary); }
+        textarea { resize: vertical; height: 95px; }
+
+        /* CENTER: Live Virtual Paper Viewport Styles */
+        .viewport-pane { background-color: #0f172a; padding: 2rem; display: flex; justify-content: center; align-items: flex-start; }
+        .paper-canvas {
+            background-color: var(--res-bg-main);
+            color: var(--res-text-main);
+            font-family: var(--res-font);
+            width: 100%; max-width: 800px;
+            min-height: 1050px;
+            padding: 3rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            border-radius: var(--res-radius);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* RIGHT: Interactive Matrix Template Selector Grid Styles */
+        .gallery-pane { background-color: var(--studio-card); border-left: 1px solid var(--studio-border); padding: 1.5rem; }
+        .gallery-pane h2 { font-size: 1.1rem; margin-bottom: 1rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--studio-border); color: #fff; }
+        .matrix-grid { display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
+        .matrix-item {
+            background: #0f172a; border: 1px solid var(--studio-border); border-radius: 8px;
+            padding: 0.75rem; cursor: pointer; text-align: left; transition: all 0.2s;
+        }
+        .matrix-item:hover { border-color: #475569; transform: translateX(-2px); }
+        .matrix-item.active { border-color: var(--studio-primary); background: #312e81; }
+        .matrix-item h4 { font-size: 0.85rem; color: #fff; margin-bottom: 0.15rem; display: flex; justify-content: space-between; }
+        .matrix-item h4 span { color: var(--studio-primary); font-size: 0.75rem; font-weight: 800; }
+        .matrix-item p { font-size: 0.75rem; color: #94a3b8; }
+
+        /* ==========================================================================
+           MODULAR ARCHITECTURAL LAYOUT STRUCTURES (The Virtual Page Elements)
+           ========================================================================== */
+        .res-name { font-size: 2.5rem; font-weight: 800; color: var(--res-primary); text-transform: var(--res-transform); line-height: 1.1; letter-spacing: -0.5px; text-align: var(--res-align); }
+        .res-title { font-size: 1.2rem; font-weight: 600; color: var(--res-accent); margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.5px; text-align: var(--res-align); }
+        .res-contact { display: flex; flex-wrap: wrap; gap: 1.2rem; font-size: 0.85rem; color: var(--res-text-muted); margin-top: 0.6rem; justify-content: var(--res-align); }
+        .res-section { margin-bottom: 1.6rem; }
+        .res-section h3 { font-size: 1.05rem; text-transform: uppercase; color: var(--res-primary); border-bottom: 1px solid var(--res-border); padding-bottom: 0.25rem; margin-bottom: 0.6rem; letter-spacing: 1px; font-weight: 700; }
+        .res-section p { font-size: 0.9rem; line-height: 1.6; white-space: pre-line; color: var(--res-text-main); }
+
+        /* Layout Structure Variants */
+        /* Blueprint 1: Standard Executive Stack */
+        .st-stack .res-header { border-bottom: 2px solid var(--res-primary); padding-bottom: 1rem; margin-bottom: 1.6rem; }
+
+        /* Blueprint 2: Clean Minimal Centered */
+        .st-centered .res-header { text-align: center; border-bottom: 1px dashed var(--res-border); padding-bottom: 1.2rem; margin-bottom: 1.6rem; }
+        .st-centered .res-section h3 { text-align: center; border-bottom: none; position: relative; }
+        .st-centered .res-section h3::after { content: ''; display: block; width: 40px; height: 2px; background: var(--res-primary); margin: 0.3rem auto 0 auto; }
+
+        /* Blueprint 3: Split Left Column Panel Layout */
+        .st-left { display: grid; grid-template-columns: 210px 1fr; gap: 2rem; }
+        .st-left .side-box { background-color: var(--res-bg-sidebar); padding: 1.2rem; border-radius: var(--res-radius); display: flex; flex-direction: column; gap: 1.4rem; border: 1px solid var(--res-border); align-self: start; }
+        .st-left .res-header { border-bottom: 2px solid var(--res-border); padding-bottom: 1rem; margin-bottom: 1rem; }
+
+        /* Blueprint 4: Split Right Column Panel Layout */
+        .st-right { display: grid; grid-template-columns: 1fr 210px; gap: 2rem; }
+        .st-right .side-box { background-color: var(--res-bg-sidebar); padding: 1.2rem; border-radius: var(--res-radius); display: flex; flex-direction: column; gap: 1.4rem; border: 1px solid var(--res-border); align-self: start; }
+        .st-right .res-header { border-bottom: 2px solid var(--res-border); padding-bottom: 1rem; margin-bottom: 1rem; }
+
+        /* Blueprint 5: Modern Framed Ribbon Layout */
+        .st-framed .res-header { background-color: var(--res-primary); color: white; padding: 2rem; margin: -3rem -3rem 1.6rem -3rem; border-top-left-radius: var(--res-radius); border-top-right-radius: var(--res-radius); }
+        .st-framed .res-name { color: #ffffff; }
+        .st-framed .res-title { color: var(--res-bg-sidebar); }
+        .st-framed .res-contact { color: rgba(255,255,255,0.85); }
+
+        /* ==========================================================================
+           HARDWARE PRINT DESEGREGATION COMPRESSION CONTROLS
+           ========================================================================== */
+        @media print {
+            body { background: white; overflow: visible; }
+            header, .editor-pane, .gallery-pane { display: none !important; }
+            .studio-workspace { display: block; height: auto; }
+            .viewport-pane { padding: 0; background: white; }
+            .paper-canvas { box-shadow: none; max-width: 100%; padding: 0; min-height: auto; }
+            .st-framed .res-header { margin: 0 0 1.6rem 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .st-left .side-box, .st-right .side-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+
+        /* Monitor Space Adjustments */
+        @media (max-width: 1200px) {
+            .studio-workspace { grid-template-columns: 1fr; height: auto; }
+            body { overflow: auto; }
+            .studio-pane { height: auto; overflow: visible; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Unified Print Deployment TopBar Menu Header -->
+    <header>
+        <div class="logo">resume<span>.io</span></div>
+        <button class="btn-download" onclick="window.print()">Download PDF</button>
+    </header>
+
+    <!-- Core App Studio Framework Partition Partitioning -->
+    <div class="studio-workspace">
+        
+        <!-- LEFT CONTROL STRIP: Native Human Input Nodes -->
+        <div class="studio-pane editor-pane">
+            <h2>Personal Coordinates</h2>
+            <div class="form-group"><label>Full Identity</label><input type="text" id="inName" value="Elena Rostova" oninput="streamMatrix()"></div>
+            <div class="form-group"><label>Target Role</label><input type="text" id="inTitle" value="Lead Product Designer" oninput="streamMatrix()"></div>
+            <div class="form-group"><label>Email Address</label><input type="email" id="inEmail" value="elena@rostova.design" oninput="streamMatrix()"></div>
+            <div class="form-group"><label>Direct Line</label><input type="text" id="inPhone" value="+1 (415) 888-3920" oninput="streamMatrix()"></div>
+            <div class="form-group"><label>Location Index</label><input type="text" id="inLocation" value="Austin, TX" oninput="streamMatrix()"></div>
+
+            <h2>Summary Profile</h2>
+            <div class="form-group"><label>Executive Bio</label><textarea id="inSummary" oninput="streamMatrix()">Innovative UX strategist with 8+ years guiding cross-functional design sprints from napkin concepts to high-conversion product deployments...</textarea></div>
+
+            <h2>Employment Milestones</h2>
+            <div class="form-group"><label>Experience Ledger</label><textarea id="inExperience" oninput="streamMatrix()">Lead Product Architect at DesignHaus (2022 - Present)&#10;• Spearheaded full design system migration across 4 flagships.&#10;• Augmented checkout user engagement metric records by 42%.</textarea></div>
+
+            <h2>Key Deliverables</h2>
+            <div class="form-group"><label>Project Portfolios</label><textarea id="inProjects" oninput="streamMatrix()">Nova Mobile Commerce Application (2024)&#10;• Orchestrated interface system mapping alongside engineering loops.&#10;• Awarded Best Mobile UX at Annual FinTech Summit.</textarea></div>
+
+            <h2>Academic Records</h2>
+            <div class="form-group"><label>Education Summary</label><textarea id="inEducation" oninput="streamMatrix()">B.F.A. in Communication Design&#10;Rhode Island School of Design (RISD)</textarea></div>
+
+            <h2>Skills Indexes</h2>
+            <div class="form-group"><label>Competency Index</label><textarea id="inSkills" oninput="streamMatrix()">Figma, Advanced Interaction Prototyping, Design Systems, HTML/CSS, User Research, Agile Product Management</textarea></div>
+        </div>
+
+        <!-- CENTER DISPLAY STRIP: Live Simulated Sheet Canvas Render Core -->
+        <div class="studio-pane viewport-pane">
+            <div class="paper-canvas" id="canvasOutlet">
+                <!-- JavaScript Engine prints dynamic responsive markup templates here -->
+            </div>
+        </div>
+
+        <!-- RIGHT MATRIX STRIP: System Typography & Hue Theme Selector Grid Nodes -->
+        <div class="studio-pane gallery-pane">
+            <h2>30 Extended Templates Grid</h2>
+            <div class="matrix-grid" id="galleryOutlet">
+                <!-- Programmatically generated matrix button selections populate here -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==========================================================================
+         APPLICATION APPLICATION RENDERING MATRIX LOGIC ENGINE
+         ========================================================================== */ -->
+    <script>
+        // Reactive Global Matrix Application State Tracking Map
+        const studioState = {
+            data: { name: '', title: '', email: '', phone: '', location: '', summary: '', experience: '', projects: '', education: '', skills: '' },
+            layoutKey: 'st-stack',
+            themeKey: 'th-corporate'
+        };
+
+        // Complete Design Token Theme Preset Configuration Arrays (Using native browser fallback systems)
+        const styleThemes = {
+            'th-corporate': { font: 'sans-serif', primary: '#1e3a8a', accent: '#3b82f6', text: '#1e293b', muted: '#64748b', mainBg: '#ffffff', sideBg: '#f8fafc', border: '#cbd5e1', rad: '0px', align: 'left', transform: 'uppercase' },
+            'th-editorial': { font: 'Georgia, serif', primary: '#292524', accent: '#78716c', text: '#1c1917', muted: '#87807a', mainBg: '#fdfbf7', sideBg: '#f5f2eb', border: '#e7e5e4', rad: '0px', align: 'left', transform: 'none' },
+            'th-tech':      { font: 'Courier New, monospace', primary: '#0f766e', accent: '#14b8a6', text: '#0f172a', muted: '#475569', mainBg: '#ffffff', sideBg: '#f0fdfa', border: '#e2e8f0', rad: '4px', align: 'left', transform: 'uppercase' },
+            'th-luxury':    { font: 'Times New Roman, serif', primary: '#701a75', accent: '#a21caf', text: '#111827', muted: '#4b5563', mainBg: '#fffdfa', sideBg: '#fae8ff', border: '#f0abfc', rad: '0px', align: 'center', transform: 'uppercase' },
+            'th-minimal':   { font: 'system-ui, sans-serif', primary: '#000000', accent: '#52525b', text: '#18181b', muted: '#71717a', mainBg: '#ffffff', sideBg: '#fafafa', border: '#e4e4e7', rad: '0px', align: 'left', transform: 'none' },
+            'th-cyber':     { font: 'sans-serif', primary: '#4f46e5', accent: '#06b6d4', text: '#0f172a', muted: '#4b5563', mainBg: '#ffffff', sideBg: '#ecfeff', border: '#cffafe', rad: '12px', align: 'left', transform: 'none' }
+        };
+
+        // Layout Combinator Blueprints Matrix
+        const layoutBlueprints = [
+            { id: 'st-stack',    name: 'Corporate Stack' },
+            { id: 'st-centered', name: 'Centered Profile' },
+            { id: 'st-left',     name: 'Left Column Panel' },
+            { id: 'st-right',    name: 'Right Column Panel' },
+            { id: 'st-framed',   name: 'Modern Header Ribbon' }
+        ];
+
+        // Maps out the 30 active variations in the template directory grid
+        function compileStudioGallery() {
+            const container = document.getElementById('galleryOutlet');
+            container.innerHTML = '';
+            let matrixCounter = 1;
+
+            layoutBlueprints.forEach(layout => {
+                Object.keys(styleThemes).forEach(themeKey => {
+                    const themeTag = themeKey.replace('th-', '').toUpperCase();
+                    const triggerBtn = document.createElement('button');
+                    triggerBtn.className = 'matrix-item';
+                    
+                    if (studioState.layoutKey === layout.id && studioState.themeKey === themeKey) {
+                        triggerBtn.classList.add('active');
+                    }
+
+                    triggerBtn.innerHTML = `
+                        <h4>Template ${matrixCounter} <span>${themeTag}</span></h4>
+                        <p>Layout: ${layout.name}</p>
+                    `;
+                    
+                    triggerBtn.onclick = () => switchActiveMatrixNode(layout.id, themeKey);
+                    container.appendChild(triggerBtn);
+                    matrixCounter++;
+                });
+            });
+        }
+
+        // Mutation layer assigns blueprint configurations instantly upon user click
+        function switchActiveMatrixNode(layoutId, themeId) {
+            studioState.layoutKey = layoutId;
+            studioState.themeKey = themeId;
+
+            compileStudioGallery();
+            applyDesignTokens(styleThemes[themeId]);
+            renderStudioCanvas();
+        }
+
+        // Injects programmatic design tokens safely downward into the CSS ecosystem runtime
+        function applyDesignTokens(t) {
+            const root = document.documentElement;
+            root.style.setProperty('--res-font', t.font);
+            root.style.setProperty('--res-primary', t.primary);
+            root.style.setProperty('--res-accent', t.accent);
+            root.style.setProperty('--res-text-main', t.text);
+            root.style.setProperty('--res-text-muted', t.muted);
+            root.style.setProperty('--res-bg-main', t.mainBg);
+            root.style.setProperty('--res-bg-sidebar', t.sideBg);
+            root.style.setProperty('--res-border', t.border);
+            root.style.setProperty('--res-radius', t.rad);
+            root.style.setProperty('--res-align', t.align);
+            root.style.setProperty('--res-transform', t.transform);
+        }
+
+        // Pushes modifications from input node memory spaces into core object matrices
+        function streamMatrix() {
+            const d = studioState.data;
+            
+            // Fixed clean human evaluation system (No destructive fallback checks here)
+            d.name = document.getElementById('inName').value;
+            d.title = document.getElementById('inTitle').value;
+            d.email = document.getElementById('inEmail').value;
+            d.phone = document.getElementById('inPhone').value;
+            d.location = document.getElementById('inLocation').value;
+            d.summary = document.getElementById('inSummary').value;
+            d.experience = document.getElementById('inExperience').value;
+            d.projects = document.getElementById('inProjects').value;
+            d.education = document.getElementById('inEducation').value;
+            d.skills = document.getElementById('inSkills').value;
+
+            renderStudioCanvas();
+        }
+
+        // Main Drawing Blueprint Core: Renders virtual structural HTML page content dynamically
+        function renderStudioCanvas() {
+            const canvas = document.getElementById('canvasOutlet');
+            const d = studioState.data;
+
+            // Builds structural block configurations with safety fallbacks to hide icons if fields are left empty
+            const headerModule = `
+                <div class="res-header">
+                    <div class="res-name">${d.name || ''}</div>
+                    <div class="res-title">${d.title || ''}</div>
+                    <div class="res-contact">
+                        ${d.email ? `<span>📧 ${d.email}</span>` : ''}
+                        ${d.phone ? `<span>📞 ${d.phone}</span>` : ''}
+                        ${d.location ? `<span>📍 ${d.location}</span>` : ''}
+                    </div>
+                </div>
+            `;
+
+            const sectionBlocks = {
+                summary: d.summary ? `<div class="res-section"><h3>Summary</h3><p>${d.summary}</p></div>` : '',
+                experience: d.experience ? `<div class="res-section"><h3>Experience</h3><p>${d.experience}</p></div>` : '',
+                projects: d.projects ? `<div class="res-section"><h3>Projects</h3><p>${d.projects}</p></div>` : '',
+                education: d.education ? `<div class="res-section"><h3>Education</h3><p>${d.education}</p></div>` : '',
+                skills: d.skills ? `<div class="res-section"><h3>Skills</h3><p>${d.skills}</p></div>` : ''
+            };
+
+            // Switch matrix container orientation based on the selected Blueprint configuration
+            if (studioState.layoutKey === 'st-stack' || studioState.layoutKey === 'st-centered' || studioState.layoutKey === 'st-framed') {
+                canvas.className = `paper-canvas ${studioState.layoutKey}`;
+                canvas.innerHTML = `
+                    ${headerModule}
+                    ${sectionBlocks.summary}
+                    ${sectionBlocks.experience}
+                    ${sectionBlocks.projects}
+                    ${sectionBlocks.education}
+                    ${sectionBlocks.skills}
+                `;
+            } else if (studioState.layoutKey === 'st-left') {
+                canvas.className = "paper-canvas st-left";
+                canvas.innerHTML = `
+                    <div class="side-box">
+                        ${sectionBlocks.skills}
+                        ${sectionBlocks.education}
+                    </div>
+                    <div class="main-box">
+                        ${headerModule}
+                        ${sectionBlocks.summary}
+                        ${sectionBlocks.experience}
+                        ${sectionBlocks.projects}
+                    </div>
+                `;
+            } else if (studioState.layoutKey === 'st-right') {
+                canvas.className = "paper-canvas st-right";
+                canvas.innerHTML = `
+                    <div class="main-box">
+                        ${headerModule}
+                        ${sectionBlocks.summary}
+                        ${sectionBlocks.experience}
+                        ${sectionBlocks.projects}
+                    </div>
+                    <div class="side-box">
+                        ${sectionBlocks.skills}
+                        ${sectionBlocks.education}
+                    </div>
+                `;
+            }
+        }
+
+        // Bootstrap App System initialization loops on window paint load
+        compileStudioGallery();
+        streamMatrix();
+    </script>
+</body>
+</html>
